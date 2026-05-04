@@ -1,0 +1,1749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UniGPA — Student Grade Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface2: #1c1c28;
+    --border: #2a2a3d;
+    --accent: #7c6af7;
+    --accent2: #4ecdc4;
+    --accent3: #f7c56a;
+    --danger: #ff5c5c;
+    --success: #4ecdc4;
+    --text: #e8e8f0;
+    --text-dim: #7a7a99;
+    --text-dimmer: #3d3d55;
+    --mono: 'Space Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+    --radius: 10px;
+    --glow: 0 0 30px rgba(124,106,247,0.15);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 40% at 20% 10%, rgba(124,106,247,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 50% at 80% 90%, rgba(78,205,196,0.06) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #app {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 960px;
+    padding: 24px;
+  }
+
+  .screen { display: none; animation: fadeIn 0.25s ease; }
+  .screen.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .app-header {
+    text-align: center;
+    margin-bottom: 40px;
+  }
+  .app-header .logo {
+    font-family: var(--mono);
+    font-size: 2.4rem;
+    font-weight: 700;
+    letter-spacing: -1px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .app-header .tagline {
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    margin-top: 4px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 32px;
+    box-shadow: var(--glow);
+  }
+  .card-title {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .card-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  label {
+    display: block;
+    font-size: 0.78rem;
+    font-family: var(--mono);
+    color: var(--text-dim);
+    margin-bottom: 6px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  input, select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    margin-bottom: 18px;
+  }
+  input:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(124,106,247,0.15);
+  }
+  input[type="password"] { letter-spacing: 3px; }
+  select option { background: var(--surface2); }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  .btn {
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    border: none;
+    border-radius: 6px;
+    padding: 11px 22px;
+    cursor: pointer;
+    transition: all 0.18s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #9080f8; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(124,106,247,0.3); }
+  .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-danger { background: rgba(255,92,92,0.1); color: var(--danger); border: 1px solid rgba(255,92,92,0.3); }
+  .btn-danger:hover { background: rgba(255,92,92,0.2); }
+  .btn-success { background: rgba(78,205,196,0.1); color: var(--success); border: 1px solid rgba(78,205,196,0.3); }
+  .btn-success:hover { background: rgba(78,205,196,0.2); }
+  .btn-warn { background: rgba(247,197,106,0.1); color: var(--accent3); border: 1px solid rgba(247,197,106,0.3); }
+  .btn-warn:hover { background: rgba(247,197,106,0.2); }
+  .btn-sm { padding: 7px 14px; font-size: 0.72rem; }
+  .btn-full { width: 100%; justify-content: center; }
+  .btn-group { display: flex; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+
+  .alert {
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    margin-bottom: 16px;
+    display: none;
+  }
+  .alert.show { display: block; }
+  .alert-error { background: rgba(255,92,92,0.1); border: 1px solid rgba(255,92,92,0.3); color: #ff8080; }
+  .alert-success { background: rgba(78,205,196,0.1); border: 1px solid rgba(78,205,196,0.3); color: var(--success); }
+  .alert-info { background: rgba(124,106,247,0.1); border: 1px solid rgba(124,106,247,0.3); color: var(--accent); }
+
+  /* Login */
+  #screen-login .login-wrap { max-width: 420px; margin: 0 auto; }
+  .attempts-bar { display: flex; gap: 6px; margin-bottom: 20px; }
+  .attempt-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--success); transition: background 0.3s; }
+  .attempt-dot.used { background: var(--text-dimmer); }
+
+  /* Dashboard */
+  .dashboard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+  .stat-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; }
+  .stat-card.gpa::before { background: linear-gradient(90deg, var(--accent), transparent); }
+  .stat-card.target::before { background: linear-gradient(90deg, var(--accent3), transparent); }
+  .stat-card.credits::before { background: linear-gradient(90deg, var(--accent2), transparent); }
+  .stat-card.programme::before { background: linear-gradient(90deg, #f7a56a, transparent); }
+  .stat-label { font-family: var(--mono); font-size: 0.68rem; letter-spacing: 2px; text-transform: uppercase; color: var(--text-dim); margin-bottom: 8px; }
+  .stat-value { font-family: var(--mono); font-size: 1.6rem; font-weight: 700; color: var(--text); line-height: 1; }
+  .stat-value.good { color: var(--success); }
+  .stat-value.warn { color: var(--accent3); }
+  .stat-value.bad { color: var(--danger); }
+  .stat-sub { font-size: 0.75rem; color: var(--text-dim); margin-top: 4px; }
+
+  .progress-wrap { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 24px; }
+  .progress-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
+  .progress-label { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 2px; text-transform: uppercase; color: var(--text-dim); }
+  .progress-pct { font-family: var(--mono); font-size: 1.1rem; color: var(--accent2); font-weight: 700; }
+  .progress-track { height: 12px; background: var(--bg); border-radius: 6px; overflow: hidden; border: 1px solid var(--border); }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 6px;
+    transition: width 0.5s ease;
+    position: relative;
+  }
+  .progress-fill::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+    animation: shimmer 2s infinite;
+  }
+  @keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(200%); } }
+
+  .dash-nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .dash-nav-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 12px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .dash-nav-btn .nav-icon { font-size: 1.5rem; }
+  .dash-nav-btn:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-2px); box-shadow: 0 6px 20px rgba(124,106,247,0.15); }
+  .dash-nav-btn.exit:hover { border-color: var(--danger); color: var(--danger); box-shadow: 0 6px 20px rgba(255,92,92,0.15); }
+
+  /* Module Table */
+  .module-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 0.8rem; }
+  .module-table th { color: var(--text-dim); font-size: 0.68rem; letter-spacing: 2px; text-transform: uppercase; text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .module-table td { padding: 12px 12px; border-bottom: 1px solid rgba(42,42,61,0.5); vertical-align: middle; }
+  .module-table tr:last-child td { border-bottom: none; }
+  .module-table tr:hover td { background: rgba(124,106,247,0.04); }
+
+  .grade-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.72rem; font-weight: 700; letter-spacing: 1px; }
+  .badge-pass { background: rgba(78,205,196,0.15); color: var(--success); border: 1px solid rgba(78,205,196,0.3); }
+  .badge-fail { background: rgba(255,92,92,0.12); color: var(--danger); border: 1px solid rgba(255,92,92,0.25); }
+  .badge-deferred { background: rgba(247,197,106,0.12); color: var(--accent3); border: 1px solid rgba(247,197,106,0.25); }
+
+  .letter-grade { font-weight: 700; font-size: 0.95rem; }
+  .letter-A { color: var(--success); }
+  .letter-B { color: var(--accent2); }
+  .letter-C { color: var(--accent3); }
+  .letter-D { color: #f7a56a; }
+  .letter-E { color: var(--danger); }
+  .letter-U { color: var(--text-dimmer); }
+
+  .gpa-final { text-align: right; font-family: var(--mono); padding: 16px 12px; border-top: 2px solid var(--border); }
+  .gpa-final .gpa-label { font-size: 0.72rem; color: var(--text-dim); letter-spacing: 2px; text-transform: uppercase; }
+  .gpa-final .gpa-num { font-size: 2rem; font-weight: 700; color: var(--accent); margin-top: 2px; }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(10,10,15,0.85);
+    backdrop-filter: blur(6px);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 32px;
+    width: 100%;
+    max-width: 480px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.5), var(--glow);
+    transform: translateY(12px);
+    transition: transform 0.2s;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal-title { font-family: var(--mono); font-size: 0.8rem; letter-spacing: 3px; text-transform: uppercase; color: var(--accent); margin-bottom: 24px; }
+
+  .back-btn {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 24px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    border: none;
+    background: none;
+    transition: color 0.2s;
+    padding: 0;
+  }
+  .back-btn:hover { color: var(--accent); }
+
+  .module-actions { display: flex; gap: 6px; }
+  .empty-state { text-align: center; padding: 48px 24px; color: var(--text-dim); font-family: var(--mono); font-size: 0.8rem; letter-spacing: 1px; }
+  .empty-state .empty-icon { font-size: 2.5rem; margin-bottom: 16px; display: block; opacity: 0.4; }
+
+  .setup-steps { display: flex; gap: 8px; margin-bottom: 32px; }
+  .step-indicator { flex: 1; height: 3px; border-radius: 2px; background: var(--border); transition: background 0.3s; }
+  .step-indicator.done { background: var(--accent); }
+  .step-indicator.active { background: var(--accent2); }
+
+  .table-container { overflow-x: auto; }
+
+  /* Import/Export section */
+  .io-section {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .io-section-title {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .io-section-title .io-icon { font-size: 1rem; }
+
+  .file-drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: 8px;
+    padding: 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 12px;
+  }
+  .file-drop-zone:hover, .file-drop-zone.dragover {
+    border-color: var(--accent);
+    background: rgba(124,106,247,0.05);
+  }
+  .file-drop-zone .drop-icon { font-size: 1.8rem; margin-bottom: 8px; display: block; opacity: 0.5; }
+  .file-drop-zone p { font-family: var(--mono); font-size: 0.75rem; color: var(--text-dim); letter-spacing: 1px; }
+  .file-drop-zone input[type="file"] { display: none; }
+
+  /* Report screen enhancements */
+  .report-toolbar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .report-toolbar .toolbar-label {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-right: auto;
+  }
+
+  /* Hidden print view */
+  #print-frame {
+    position: fixed;
+    top: -9999px;
+    left: -9999px;
+    width: 800px;
+    height: 1px;
+    overflow: hidden;
+    visibility: hidden;
+  }
+
+  /* Grade input mode toggle */
+  .grade-mode-toggle {
+    display: flex;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 3px;
+    margin-bottom: 18px;
+    gap: 2px;
+  }
+  .grade-mode-btn {
+    flex: 1;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 12px;
+    cursor: pointer;
+    color: var(--text-dim);
+    background: transparent;
+    transition: all 0.18s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .grade-mode-btn.active {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(124,106,247,0.3);
+  }
+  .grade-mode-btn:not(.active):hover {
+    color: var(--text);
+    background: var(--surface2);
+  }
+
+  /* Letter grade picker grid */
+  .letter-grade-picker {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-bottom: 18px;
+  }
+  .lg-btn {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    font-weight: 700;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 6px;
+    cursor: pointer;
+    background: var(--surface2);
+    color: var(--text-dim);
+    transition: all 0.15s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .lg-btn .lg-pct { font-size: 0.58rem; font-weight: 400; opacity: 0.7; }
+  .lg-btn:hover { border-color: var(--accent); color: var(--text); }
+  .lg-btn.selected { border-color: var(--accent); background: rgba(124,106,247,0.18); color: var(--accent); }
+  .lg-btn[data-letter="A+"].selected,
+  .lg-btn[data-letter="A"].selected,
+  .lg-btn[data-letter="A-"].selected { border-color: var(--success); background: rgba(78,205,196,0.15); color: var(--success); }
+  .lg-btn[data-letter="B+"].selected,
+  .lg-btn[data-letter="B"].selected,
+  .lg-btn[data-letter="B-"].selected { border-color: var(--accent2); background: rgba(78,205,196,0.1); color: var(--accent2); }
+  .lg-btn[data-letter="C+"].selected,
+  .lg-btn[data-letter="C"].selected { border-color: var(--accent3); background: rgba(247,197,106,0.12); color: var(--accent3); }
+  .lg-btn[data-letter="D+"].selected,
+  .lg-btn[data-letter="D"].selected { border-color: #f7a56a; background: rgba(247,165,106,0.12); color: #f7a56a; }
+  .lg-btn[data-letter="E"].selected,
+  .lg-btn[data-letter="U"].selected { border-color: var(--danger); background: rgba(255,92,92,0.1); color: var(--danger); }
+
+  .grade-preview {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    text-align: center;
+    padding: 8px;
+    background: var(--surface2);
+    border-radius: 6px;
+    margin-bottom: 18px;
+    border: 1px solid var(--border);
+    transition: all 0.2s;
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+  .grade-preview .gp-item { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .grade-preview .gp-val { font-size: 0.9rem; font-weight: 700; color: var(--text); }
+  .grade-preview .gp-lbl { font-size: 0.6rem; opacity: 0.6; letter-spacing: 1px; text-transform: uppercase; }
+
+  @media (max-width: 640px) {
+    .dashboard-grid { grid-template-columns: 1fr 1fr; }
+    .dash-nav { grid-template-columns: 1fr 1fr; }
+    .form-row { grid-template-columns: 1fr; }
+    .card { padding: 20px; }
+    .stat-value { font-size: 1.2rem; }
+  }
+  @media (max-width: 420px) {
+    .dashboard-grid { grid-template-columns: 1fr; }
+    .dash-nav { grid-template-columns: 1fr 1fr; }
+    #app { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- SETUP -->
+  <div id="screen-setup" class="screen">
+    <div class="app-header">
+      <div class="logo">UniGPA</div>
+      <div class="tagline">First-time setup</div>
+    </div>
+    <div class="card" style="max-width:520px;margin:0 auto;">
+      <div class="setup-steps">
+        <div class="step-indicator active" id="step1-ind"></div>
+        <div class="step-indicator" id="step2-ind"></div>
+      </div>
+      <div id="setup-step1">
+        <div class="card-title">Student Profile</div>
+        <div class="alert" id="setup-alert"></div>
+        <div class="form-row">
+          <div>
+            <label>Student ID</label>
+            <input type="text" id="setup-id" placeholder="e.g. 2305793">
+          </div>
+          <div>
+            <label>Full Name</label>
+            <input type="text" id="setup-name" placeholder="Mary P Jane" maxlength="20">
+          </div>
+        </div>
+        <label>Programme</label>
+        <input type="text" id="setup-programme" placeholder="Computer Network and Security" maxlength="200">
+        <div class="form-row">
+          <div>
+            <label>Current Semester</label>
+            <input type="text" id="setup-semester" placeholder="Semester 1" maxlength="50">
+          </div>
+          <div>
+            <label>Credits to Graduate</label>
+            <input type="number" id="setup-credits" placeholder="120" min="1" max="199">
+          </div>
+        </div>
+        <label>Target GPA (0.0 – 4.3)</label>
+        <input type="number" id="setup-gpa" placeholder="3.5" min="0.1" max="4.3" step="0.1">
+        <button class="btn btn-primary btn-full" onclick="setupStep2()">Next — Set Password →</button>
+      </div>
+      <div id="setup-step2" style="display:none;">
+        <div class="card-title">Create Password</div>
+        <div class="alert" id="setup-pwd-alert"></div>
+        <label>Password</label>
+        <input type="password" id="setup-pwd1" placeholder="••••••••" autocomplete="new-password">
+        <label>Confirm Password</label>
+        <input type="password" id="setup-pwd2" placeholder="••••••••" autocomplete="new-password">
+        <div class="btn-group">
+          <button class="btn btn-secondary" onclick="backToStep1()">← Back</button>
+          <button class="btn btn-primary" style="flex:1" onclick="finishSetup()">Create Account →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOGIN -->
+  <div id="screen-login" class="screen">
+    <div class="app-header">
+      <div class="logo">UniGPA</div>
+      <div class="tagline">Student Grade Tracker</div>
+    </div>
+    <div class="login-wrap">
+      <div class="card">
+        <div class="card-title">Login</div>
+        <div id="attempts-bar" class="attempts-bar">
+          <div class="attempt-dot" id="dot-1"></div>
+          <div class="attempt-dot" id="dot-2"></div>
+          <div class="attempt-dot" id="dot-3"></div>
+        </div>
+        <div class="alert" id="login-alert"></div>
+        <label>Password</label>
+        <input type="password" id="login-pwd" placeholder="••••••••" autocomplete="current-password"
+               onkeydown="if(event.key==='Enter') attemptLogin()">
+        <div class="btn-group" style="flex-direction:column;">
+          <button class="btn btn-primary btn-full" onclick="attemptLogin()">Unlock Dashboard →</button>
+          <button class="btn btn-secondary btn-full" onclick="resetApp()" style="font-size:0.7rem;color:var(--text-dimmer);">Reset / New Account</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="screen-dashboard" class="screen">
+    <div class="app-header">
+      <div class="logo">UniGPA</div>
+      <div class="tagline" id="dash-student-label">Dashboard</div>
+    </div>
+    <div class="dashboard-grid">
+      <div class="stat-card gpa">
+        <div class="stat-label">Current GPA</div>
+        <div class="stat-value" id="dash-gpa">0.00</div>
+        <div class="stat-sub" id="dash-gpa-gap"></div>
+      </div>
+      <div class="stat-card target">
+        <div class="stat-label">Target GPA</div>
+        <div class="stat-value" id="dash-target-gpa">0.00</div>
+        <div class="stat-sub" id="dash-target-sub">Your academic goal</div>
+      </div>
+      <div class="stat-card credits">
+        <div class="stat-label">Credits Obtained</div>
+        <div class="stat-value" id="dash-credits-obtained">0</div>
+        <div class="stat-sub" id="dash-credits-sub"></div>
+      </div>
+      <div class="stat-card programme">
+        <div class="stat-label">Programme</div>
+        <div class="stat-value" style="font-size:0.85rem;line-height:1.3" id="dash-programme">—</div>
+        <div class="stat-sub" id="dash-semester-sub"></div>
+      </div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-header">
+        <span class="progress-label">Graduation Progress</span>
+        <span class="progress-pct" id="progress-pct">0%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+      </div>
+    </div>
+    <div class="dash-nav">
+      <button class="dash-nav-btn" onclick="goTo('screen-student')">
+        <span class="nav-icon">👤</span>Update Info
+      </button>
+      <button class="dash-nav-btn" onclick="goTo('screen-modules')">
+        <span class="nav-icon">📚</span>Modules
+      </button>
+      <button class="dash-nav-btn" onclick="goTo('screen-report')">
+        <span class="nav-icon">📊</span>View Report
+      </button>
+      <button class="dash-nav-btn exit" onclick="exitApp()">
+        <span class="nav-icon">🔒</span>Save & Exit
+      </button>
+    </div>
+  </div>
+
+  <!-- STUDENT INFO -->
+  <div id="screen-student" class="screen">
+    <button class="back-btn" onclick="goTo('screen-dashboard')">← Dashboard</button>
+    <div class="card">
+      <div class="card-title">Student Information</div>
+      <div class="alert" id="student-alert"></div>
+      <div class="form-row">
+        <div>
+          <label>Student ID</label>
+          <input type="text" id="si-id" placeholder="2305793">
+        </div>
+        <div>
+          <label>Full Name (max 20 chars)</label>
+          <input type="text" id="si-name" maxlength="20">
+        </div>
+      </div>
+      <label>Programme (max 200 chars)</label>
+      <input type="text" id="si-programme" maxlength="200">
+      <div class="form-row">
+        <div>
+          <label>Current Semester</label>
+          <input type="text" id="si-semester" maxlength="50">
+        </div>
+        <div>
+          <label>Credits to Graduate (1–199)</label>
+          <input type="number" id="si-credits" min="1" max="199">
+        </div>
+      </div>
+      <label>Target GPA (0.1 – 4.3)</label>
+      <input type="number" id="si-gpa" min="0.1" max="4.3" step="0.1">
+      <div class="btn-group">
+        <button class="btn btn-secondary" onclick="goTo('screen-dashboard')">Cancel</button>
+        <button class="btn btn-primary" onclick="saveStudentInfo()">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODULES -->
+  <div id="screen-modules" class="screen">
+    <button class="back-btn" onclick="goTo('screen-dashboard')">← Dashboard</button>
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-title">Module Management</div>
+      <div class="btn-group" style="margin-top:0;flex-wrap:wrap;">
+        <button class="btn btn-primary btn-sm" onclick="openAddModal()">＋ Add Module</button>
+        <button class="btn btn-success btn-sm" onclick="exportModulesCSV()">↓ Export CSV</button>
+        <button class="btn btn-warn btn-sm" onclick="openImportModal()">↑ Import CSV</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="table-container">
+        <table class="module-table">
+          <thead>
+            <tr>
+              <th>Module</th>
+              <th>Grade %</th>
+              <th>Letter</th>
+              <th>Credits</th>
+              <th>Result</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="modules-tbody"></tbody>
+        </table>
+      </div>
+      <div id="modules-empty" class="empty-state" style="display:none;">
+        <span class="empty-icon">📭</span>
+        No modules yet. Add your first module above.
+      </div>
+    </div>
+  </div>
+
+  <!-- REPORT -->
+  <div id="screen-report" class="screen">
+    <button class="back-btn" onclick="goTo('screen-dashboard')">← Dashboard</button>
+    <div class="report-toolbar">
+      <span class="toolbar-label">Student Report</span>
+      <button class="btn btn-success btn-sm" onclick="exportReportPDF()">↓ Export PDF</button>
+      <button class="btn btn-secondary btn-sm" onclick="exportReportCSV()">↓ Export CSV</button>
+    </div>
+    <div class="card">
+      <div class="card-title">Report — <span id="report-name"></span></div>
+      <div id="report-student-info" style="margin-bottom:20px;font-family:var(--mono);font-size:0.78rem;color:var(--text-dim);line-height:1.8;"></div>
+      <div class="table-container">
+        <table class="module-table">
+          <thead>
+            <tr>
+              <th>Module Name</th>
+              <th>Letter Grade</th>
+              <th>Grade %</th>
+              <th>Grade Pts</th>
+              <th>Credits</th>
+              <th>Result</th>
+            </tr>
+          </thead>
+          <tbody id="report-tbody"></tbody>
+        </table>
+      </div>
+      <div class="gpa-final">
+        <div class="gpa-label">Weighted GPA</div>
+        <div class="gpa-num" id="report-gpa">0.00</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ADD MODULE MODAL -->
+<div class="modal-overlay" id="modal-add">
+  <div class="modal">
+    <div class="modal-title">Add Module</div>
+    <div class="alert" id="add-alert"></div>
+    <label>Module Name</label>
+    <input type="text" id="add-name" placeholder="e.g. Data Structures">
+    <div>
+      <label>Credits (1–4)</label>
+      <input type="number" id="add-credits" min="1" max="4" placeholder="3">
+    </div>
+    <label style="margin-bottom:8px;">Grade Input Mode</label>
+    <div class="grade-mode-toggle">
+      <button class="grade-mode-btn active" id="add-mode-letter" onclick="setAddMode('letter')">🔤 Letter Grade</button>
+      <button class="grade-mode-btn" id="add-mode-pct" onclick="setAddMode('pct')">% Percentage</button>
+    </div>
+    <!-- Letter grade picker -->
+    <div id="add-letter-section">
+      <label>Select Letter Grade</label>
+      <div class="letter-grade-picker" id="add-lg-picker">
+        <button class="lg-btn" data-letter="A+" data-pct="95" onclick="selectLetterGrade('add',this)"><span>A+</span><span class="lg-pct">90–100</span></button>
+        <button class="lg-btn" data-letter="A"  data-pct="85" onclick="selectLetterGrade('add',this)"><span>A</span><span class="lg-pct">80–89</span></button>
+        <button class="lg-btn" data-letter="A-" data-pct="77" onclick="selectLetterGrade('add',this)"><span>A-</span><span class="lg-pct">75–79</span></button>
+        <button class="lg-btn" data-letter="B+" data-pct="72" onclick="selectLetterGrade('add',this)"><span>B+</span><span class="lg-pct">70–74</span></button>
+        <button class="lg-btn" data-letter="B"  data-pct="67" onclick="selectLetterGrade('add',this)"><span>B</span><span class="lg-pct">65–69</span></button>
+        <button class="lg-btn" data-letter="B-" data-pct="62" onclick="selectLetterGrade('add',this)"><span>B-</span><span class="lg-pct">60–64</span></button>
+        <button class="lg-btn" data-letter="C+" data-pct="57" onclick="selectLetterGrade('add',this)"><span>C+</span><span class="lg-pct">55–59</span></button>
+        <button class="lg-btn" data-letter="C"  data-pct="52" onclick="selectLetterGrade('add',this)"><span>C</span><span class="lg-pct">50–54</span></button>
+        <button class="lg-btn" data-letter="D+" data-pct="47" onclick="selectLetterGrade('add',this)"><span>D+</span><span class="lg-pct">45–49</span></button>
+        <button class="lg-btn" data-letter="D"  data-pct="42" onclick="selectLetterGrade('add',this)"><span>D</span><span class="lg-pct">40–44</span></button>
+        <button class="lg-btn" data-letter="E"  data-pct="35" onclick="selectLetterGrade('add',this)"><span>E</span><span class="lg-pct">30–39</span></button>
+        <button class="lg-btn" data-letter="U"  data-pct="15" onclick="selectLetterGrade('add',this)"><span>U</span><span class="lg-pct">0–29</span></button>
+      </div>
+      <div class="grade-preview" id="add-grade-preview">Select a letter grade above</div>
+    </div>
+    <!-- Percentage input -->
+    <div id="add-pct-section" style="display:none;">
+      <label>Grade % (0–100)</label>
+      <input type="number" id="add-grade" min="0" max="100" placeholder="75" oninput="updatePctPreview('add')">
+      <div class="grade-preview" id="add-pct-preview">Enter a percentage above</div>
+    </div>
+    <input type="hidden" id="add-grade-value">
+    <label>Status</label>
+    <select id="add-deferred">
+      <option value="n">Not Deferred (grade counts)</option>
+      <option value="y">Deferred (incomplete coursework)</option>
+    </select>
+    <div class="btn-group">
+      <button class="btn btn-secondary" onclick="closeModal('modal-add')">Cancel</button>
+      <button class="btn btn-primary" onclick="addModule()">Add Module</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT MODULE MODAL -->
+<div class="modal-overlay" id="modal-edit">
+  <div class="modal">
+    <div class="modal-title">Edit Module</div>
+    <div class="alert" id="edit-alert"></div>
+    <input type="hidden" id="edit-index">
+    <label>Module Name</label>
+    <input type="text" id="edit-name" maxlength="100">
+    <div>
+      <label>Credits (1–4)</label>
+      <input type="number" id="edit-credits" min="1" max="4">
+    </div>
+    <label style="margin-bottom:8px;">Grade Input Mode</label>
+    <div class="grade-mode-toggle">
+      <button class="grade-mode-btn active" id="edit-mode-letter" onclick="setEditMode('letter')">🔤 Letter Grade</button>
+      <button class="grade-mode-btn" id="edit-mode-pct" onclick="setEditMode('pct')">% Percentage</button>
+    </div>
+    <!-- Letter grade picker -->
+    <div id="edit-letter-section">
+      <label>Select Letter Grade</label>
+      <div class="letter-grade-picker" id="edit-lg-picker">
+        <button class="lg-btn" data-letter="A+" data-pct="95" onclick="selectLetterGrade('edit',this)"><span>A+</span><span class="lg-pct">90–100</span></button>
+        <button class="lg-btn" data-letter="A"  data-pct="85" onclick="selectLetterGrade('edit',this)"><span>A</span><span class="lg-pct">80–89</span></button>
+        <button class="lg-btn" data-letter="A-" data-pct="77" onclick="selectLetterGrade('edit',this)"><span>A-</span><span class="lg-pct">75–79</span></button>
+        <button class="lg-btn" data-letter="B+" data-pct="72" onclick="selectLetterGrade('edit',this)"><span>B+</span><span class="lg-pct">70–74</span></button>
+        <button class="lg-btn" data-letter="B"  data-pct="67" onclick="selectLetterGrade('edit',this)"><span>B</span><span class="lg-pct">65–69</span></button>
+        <button class="lg-btn" data-letter="B-" data-pct="62" onclick="selectLetterGrade('edit',this)"><span>B-</span><span class="lg-pct">60–64</span></button>
+        <button class="lg-btn" data-letter="C+" data-pct="57" onclick="selectLetterGrade('edit',this)"><span>C+</span><span class="lg-pct">55–59</span></button>
+        <button class="lg-btn" data-letter="C"  data-pct="52" onclick="selectLetterGrade('edit',this)"><span>C</span><span class="lg-pct">50–54</span></button>
+        <button class="lg-btn" data-letter="D+" data-pct="47" onclick="selectLetterGrade('edit',this)"><span>D+</span><span class="lg-pct">45–49</span></button>
+        <button class="lg-btn" data-letter="D"  data-pct="42" onclick="selectLetterGrade('edit',this)"><span>D</span><span class="lg-pct">40–44</span></button>
+        <button class="lg-btn" data-letter="E"  data-pct="35" onclick="selectLetterGrade('edit',this)"><span>E</span><span class="lg-pct">30–39</span></button>
+        <button class="lg-btn" data-letter="U"  data-pct="15" onclick="selectLetterGrade('edit',this)"><span>U</span><span class="lg-pct">0–29</span></button>
+      </div>
+      <div class="grade-preview" id="edit-grade-preview">Select a letter grade above</div>
+    </div>
+    <!-- Percentage input -->
+    <div id="edit-pct-section" style="display:none;">
+      <label>Grade % (0–100)</label>
+      <input type="number" id="edit-grade" min="0" max="100" oninput="updatePctPreview('edit')">
+      <div class="grade-preview" id="edit-pct-preview">Enter a percentage above</div>
+    </div>
+    <input type="hidden" id="edit-grade-value">
+    <label>Status</label>
+    <select id="edit-deferred">
+      <option value="n">Not Deferred</option>
+      <option value="y">Deferred</option>
+    </select>
+    <div class="btn-group">
+      <button class="btn btn-secondary" onclick="closeModal('modal-edit')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveEditModule()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- IMPORT MODAL -->
+<div class="modal-overlay" id="modal-import">
+  <div class="modal">
+    <div class="modal-title">Import Modules from CSV</div>
+    <div class="alert" id="import-alert"></div>
+    <div class="io-section" style="padding:14px;margin-bottom:14px;">
+      <div style="font-family:var(--mono);font-size:0.72rem;color:var(--text-dim);line-height:1.8;">
+        Expected CSV columns:<br>
+        <span style="color:var(--accent);">module_name, module_grade_percentage, module_credits, module_grade_point, module_letter_grade, module_result</span><br><br>
+        Or simplified:<br>
+        <span style="color:var(--accent2);">name, grade_percentage, credits</span><br>
+        <span style="color:var(--text-dimmer);font-size:0.65rem;">(grade_point, letter, result auto-calculated)</span>
+      </div>
+    </div>
+    <div class="file-drop-zone" id="drop-zone" onclick="document.getElementById('csv-file-input').click()">
+      <span class="drop-icon">📂</span>
+      <p>Click to select CSV file</p>
+      <p style="margin-top:4px;font-size:0.65rem;opacity:0.6;">or drag and drop here</p>
+      <input type="file" id="csv-file-input" accept=".csv" onchange="handleCSVFile(event)">
+    </div>
+    <div class="alert" id="import-preview-alert"></div>
+    <div id="import-preview" style="display:none;font-family:var(--mono);font-size:0.75rem;color:var(--text-dim);margin-bottom:14px;"></div>
+    <div class="btn-group">
+      <button class="btn btn-secondary" onclick="closeModal('modal-import')">Cancel</button>
+      <button class="btn btn-primary" id="import-confirm-btn" style="display:none;" onclick="confirmImport()">Import Modules</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── STORAGE ────────────────────────────────────────
+const KEYS = {
+  student: 'unigpa_student',
+  modules: 'unigpa_modules',
+  password: 'unigpa_password',
+  setup: 'unigpa_setup_done'
+};
+
+function saveToStorage(key, value) {
+  localStorage.setItem(key, JSON.stringify(value));
+}
+function loadFromStorage(key) {
+  const raw = localStorage.getItem(key);
+  try { return raw ? JSON.parse(raw) : null; } catch { return null; }
+}
+
+// ── STATE ──────────────────────────────────────────
+let studentInfo = {};
+let modulesList = [];
+let loginAttempts = 3;
+let pendingSetupStudent = null;
+let pendingImportModules = null;
+
+// ── GRADE UTILS ────────────────────────────────────
+function getGradePoint(pct) {
+  if (pct >= 90) return 4.3;
+  if (pct >= 80) return 4.0;
+  if (pct >= 75) return 3.67;
+  if (pct >= 70) return 3.33;
+  if (pct >= 65) return 3.0;
+  if (pct >= 60) return 2.67;
+  if (pct >= 55) return 2.33;
+  if (pct >= 50) return 2.0;
+  if (pct >= 45) return 1.67;
+  if (pct >= 40) return 1.3;
+  if (pct >= 30) return 0.86;
+  return 0.0;
+}
+function getLetterGrade(pct) {
+  if (pct >= 90) return 'A+';
+  if (pct >= 80) return 'A';
+  if (pct >= 75) return 'A-';
+  if (pct >= 70) return 'B+';
+  if (pct >= 65) return 'B';
+  if (pct >= 60) return 'B-';
+  if (pct >= 55) return 'C+';
+  if (pct >= 50) return 'C';
+  if (pct >= 45) return 'D+';
+  if (pct >= 40) return 'D';
+  if (pct >= 30) return 'E';
+  return 'U';
+}
+function getResult(pct, isDeferred) {
+  if (isDeferred) return 'deferred';
+  return pct >= 50 ? 'pass' : 'fail';
+}
+function calcWeightedGPA(modules) {
+  let totalPoints = 0, totalCredits = 0;
+  for (const m of modules) {
+    if (m.result !== 'deferred') {
+      totalPoints += m.gradePoint * m.credits;
+      totalCredits += m.credits;
+    }
+  }
+  return totalCredits > 0 ? Math.round((totalPoints / totalCredits) * 100) / 100 : 0.0;
+}
+function calcCreditsObtained(modules) {
+  return modules.filter(m => m.result === 'pass').reduce((a, m) => a + m.credits, 0);
+}
+
+// ── PASSWORD ───────────────────────────────────────
+function encodePassword(pwd) { return btoa(unescape(encodeURIComponent(pwd))); }
+function checkPassword(attempt) {
+  return localStorage.getItem(KEYS.password) === encodePassword(attempt);
+}
+
+// ── ROUTING ────────────────────────────────────────
+function goTo(screenId) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(screenId).classList.add('active');
+  if (screenId === 'screen-dashboard') refreshDashboard();
+  if (screenId === 'screen-modules') renderModules();
+  if (screenId === 'screen-report') renderReport();
+  if (screenId === 'screen-student') fillStudentForm();
+}
+
+// ── INIT ───────────────────────────────────────────
+function init() {
+  if (!localStorage.getItem(KEYS.setup)) {
+    goTo('screen-setup');
+    return;
+  }
+  studentInfo = loadFromStorage(KEYS.student) || {};
+  modulesList = loadFromStorage(KEYS.modules) || defaultModules();
+  loginAttempts = 3;
+  updateDots();
+  goTo('screen-login');
+}
+
+function defaultModules() {
+  return [
+    { name: 'Data Structures', gradePercentage: 85, credits: 4, gradePoint: 4.0, letterGrade: 'A', result: 'pass' },
+    { name: 'Web Development', gradePercentage: 72, credits: 3, gradePoint: 3.33, letterGrade: 'B+', result: 'pass' },
+    { name: 'Discrete Math', gradePercentage: 35, credits: 4, gradePoint: 0.86, letterGrade: 'E', result: 'fail' },
+    { name: 'Ethics in Tech', gradePercentage: 0, credits: 2, gradePoint: 0.0, letterGrade: 'U', result: 'deferred' }
+  ];
+}
+
+// ── SETUP ──────────────────────────────────────────
+function setupStep2() {
+  clearAlert('setup-alert');
+  const id = v('setup-id').trim();
+  const name = v('setup-name').trim();
+  const programme = v('setup-programme').trim();
+  const semester = v('setup-semester').trim();
+  const credits = parseInt(v('setup-credits'));
+  const gpa = parseFloat(v('setup-gpa'));
+
+  if (!id || isNaN(parseInt(id)) || parseInt(id) < 1) return showAlert('setup-alert', 'error', 'Please enter a valid Student ID.');
+  if (!name) return showAlert('setup-alert', 'error', 'Please enter your name.');
+  if (!programme) return showAlert('setup-alert', 'error', 'Please enter your programme.');
+  if (!semester) return showAlert('setup-alert', 'error', 'Please enter your current semester.');
+  if (isNaN(credits) || credits < 1 || credits > 199) return showAlert('setup-alert', 'error', 'Credits to graduate must be between 1 and 199.');
+  if (isNaN(gpa) || gpa <= 0 || gpa > 4.3) return showAlert('setup-alert', 'error', 'Target GPA must be between 0.1 and 4.3.');
+
+  pendingSetupStudent = { studentId: id, studentName: name, programme, currentSemester: semester, requiredCredits: credits, targetGpa: gpa };
+  document.getElementById('setup-step1').style.display = 'none';
+  document.getElementById('setup-step2').style.display = 'block';
+  document.getElementById('step1-ind').className = 'step-indicator done';
+  document.getElementById('step2-ind').className = 'step-indicator active';
+}
+function backToStep1() {
+  document.getElementById('setup-step1').style.display = 'block';
+  document.getElementById('setup-step2').style.display = 'none';
+  document.getElementById('step1-ind').className = 'step-indicator active';
+  document.getElementById('step2-ind').className = 'step-indicator';
+}
+function finishSetup() {
+  clearAlert('setup-pwd-alert');
+  const pwd1 = document.getElementById('setup-pwd1').value;
+  const pwd2 = document.getElementById('setup-pwd2').value;
+  if (!pwd1) return showAlert('setup-pwd-alert', 'error', 'Please enter a password.');
+  if (pwd1 !== pwd2) return showAlert('setup-pwd-alert', 'error', 'Passwords do not match.');
+
+  localStorage.setItem(KEYS.password, encodePassword(pwd1));
+  saveToStorage(KEYS.student, pendingSetupStudent);
+  saveToStorage(KEYS.modules, defaultModules());
+  localStorage.setItem(KEYS.setup, '1');
+
+  studentInfo = pendingSetupStudent;
+  modulesList = defaultModules();
+  loginAttempts = 3;
+  updateDots();
+  goTo('screen-login');
+  showAlert('login-alert', 'success', 'Account created. Please log in.');
+}
+function resetApp() {
+  if (!confirm('This will delete all your data and reset the app. Are you sure?')) return;
+  localStorage.clear();
+  location.reload();
+}
+
+// ── LOGIN ──────────────────────────────────────────
+function updateDots() {
+  for (let i = 1; i <= 3; i++) {
+    const dot = document.getElementById(`dot-${i}`);
+    if (dot) dot.className = 'attempt-dot' + (i > loginAttempts ? ' used' : '');
+  }
+}
+function attemptLogin() {
+  clearAlert('login-alert');
+  const pwd = document.getElementById('login-pwd').value;
+  if (checkPassword(pwd)) {
+    document.getElementById('login-pwd').value = '';
+    saveAll();
+    goTo('screen-dashboard');
+  } else {
+    loginAttempts--;
+    updateDots();
+    if (loginAttempts <= 0) {
+      showAlert('login-alert', 'error', 'No attempts remaining. Reset your account below.');
+      document.getElementById('login-pwd').disabled = true;
+    } else {
+      showAlert('login-alert', 'error', `Incorrect password. ${loginAttempts} attempt${loginAttempts !== 1 ? 's' : ''} remaining.`);
+    }
+    document.getElementById('login-pwd').value = '';
+  }
+}
+
+// ── DASHBOARD ──────────────────────────────────────
+function refreshDashboard() {
+  const gpa = calcWeightedGPA(modulesList);
+  const credits = calcCreditsObtained(modulesList);
+  const needed = studentInfo.requiredCredits || 120;
+  const target = studentInfo.targetGpa || 3.5;
+  const pct = Math.min(100, Math.floor((credits * 100) / needed));
+
+  document.getElementById('dash-student-label').textContent =
+    `${studentInfo.studentName || 'Student'} · ${studentInfo.currentSemester || ''}`;
+
+  const gpaEl = document.getElementById('dash-gpa');
+  gpaEl.textContent = gpa.toFixed(2);
+  gpaEl.className = 'stat-value' + (gpa >= target ? ' good' : gpa >= target - 0.5 ? ' warn' : ' bad');
+
+  const gap = (gpa - target).toFixed(2);
+  document.getElementById('dash-gpa-gap').textContent =
+    gpa >= target ? `▲ ${Math.abs(gap)} above target` : `▼ ${Math.abs(gap)} below target`;
+
+  document.getElementById('dash-target-gpa').textContent = target.toFixed(2);
+  document.getElementById('dash-credits-obtained').textContent = credits;
+  document.getElementById('dash-credits-sub').textContent = `of ${needed} required`;
+  document.getElementById('dash-programme').textContent = studentInfo.programme || '—';
+  document.getElementById('dash-semester-sub').textContent = studentInfo.currentSemester || '';
+  document.getElementById('progress-pct').textContent = `${pct}%`;
+  document.getElementById('progress-fill').style.width = `${pct}%`;
+}
+
+// ── STUDENT INFO ───────────────────────────────────
+function fillStudentForm() {
+  document.getElementById('si-id').value = studentInfo.studentId || '';
+  document.getElementById('si-name').value = studentInfo.studentName || '';
+  document.getElementById('si-programme').value = studentInfo.programme || '';
+  document.getElementById('si-semester').value = studentInfo.currentSemester || '';
+  document.getElementById('si-credits').value = studentInfo.requiredCredits || '';
+  document.getElementById('si-gpa').value = studentInfo.targetGpa || '';
+  clearAlert('student-alert');
+}
+function saveStudentInfo() {
+  clearAlert('student-alert');
+  const id = document.getElementById('si-id').value.trim();
+  const name = document.getElementById('si-name').value.trim();
+  const programme = document.getElementById('si-programme').value.trim();
+  const semester = document.getElementById('si-semester').value.trim();
+  const credits = parseInt(document.getElementById('si-credits').value);
+  const gpa = parseFloat(document.getElementById('si-gpa').value);
+
+  if (!id || isNaN(parseInt(id)) || parseInt(id) < 1) return showAlert('student-alert', 'error', 'Invalid Student ID.');
+  if (!name) return showAlert('student-alert', 'error', 'Name cannot be empty.');
+  if (!programme) return showAlert('student-alert', 'error', 'Programme cannot be empty.');
+  if (!semester) return showAlert('student-alert', 'error', 'Semester cannot be empty.');
+  if (isNaN(credits) || credits < 1 || credits > 199) return showAlert('student-alert', 'error', 'Credits must be 1–199.');
+  if (isNaN(gpa) || gpa <= 0 || gpa > 4.3) return showAlert('student-alert', 'error', 'Target GPA must be 0.1–4.3.');
+
+  studentInfo = { studentId: id, studentName: name, programme, currentSemester: semester, requiredCredits: credits, targetGpa: gpa };
+  saveAll();
+  showAlert('student-alert', 'success', 'Student information saved successfully.');
+}
+
+// ── MODULES ────────────────────────────────────────
+function renderModules() {
+  const tbody = document.getElementById('modules-tbody');
+  const empty = document.getElementById('modules-empty');
+  tbody.innerHTML = '';
+  if (modulesList.length === 0) { empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+  modulesList.forEach((m, i) => {
+    const lc = m.letterGrade.charAt(0);
+    const resultBadge =
+      m.result === 'pass' ? `<span class="grade-badge badge-pass">Pass</span>` :
+      m.result === 'fail' ? `<span class="grade-badge badge-fail">Fail</span>` :
+      `<span class="grade-badge badge-deferred">Deferred</span>`;
+    const row = document.createElement('tr');
+    row.innerHTML = `
+      <td>${escHtml(m.name)}</td>
+      <td><span class="letter-${lc}">${m.gradePercentage}%</span></td>
+      <td><span class="letter-grade letter-${lc}">${m.letterGrade}</span></td>
+      <td>${m.credits}</td>
+      <td>${resultBadge}</td>
+      <td>
+        <div class="module-actions">
+          <button class="btn btn-secondary btn-sm" onclick="openEditModal(${i})">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteModule(${i})">Del</button>
+        </div>
+      </td>`;
+    tbody.appendChild(row);
+  });
+}
+function openAddModal() {
+  document.getElementById('add-name').value = '';
+  document.getElementById('add-credits').value = '';
+  document.getElementById('add-grade').value = '';
+  document.getElementById('add-grade-value').value = '';
+  document.getElementById('add-deferred').value = 'n';
+  // Reset mode to letter
+  setAddMode('letter');
+  // Clear picker selection
+  document.querySelectorAll('#add-lg-picker .lg-btn').forEach(b => b.classList.remove('selected'));
+  document.getElementById('add-grade-preview').textContent = 'Select a letter grade above';
+  clearAlert('add-alert');
+  openModal('modal-add');
+}
+function setAddMode(mode) {
+  const isLetter = mode === 'letter';
+  document.getElementById('add-mode-letter').className = 'grade-mode-btn' + (isLetter ? ' active' : '');
+  document.getElementById('add-mode-pct').className = 'grade-mode-btn' + (!isLetter ? ' active' : '');
+  document.getElementById('add-letter-section').style.display = isLetter ? '' : 'none';
+  document.getElementById('add-pct-section').style.display = isLetter ? 'none' : '';
+  // Clear hidden value when switching
+  document.getElementById('add-grade-value').value = '';
+}
+function setEditMode(mode) {
+  const isLetter = mode === 'letter';
+  document.getElementById('edit-mode-letter').className = 'grade-mode-btn' + (isLetter ? ' active' : '');
+  document.getElementById('edit-mode-pct').className = 'grade-mode-btn' + (!isLetter ? ' active' : '');
+  document.getElementById('edit-letter-section').style.display = isLetter ? '' : 'none';
+  document.getElementById('edit-pct-section').style.display = isLetter ? 'none' : '';
+  document.getElementById('edit-grade-value').value = '';
+}
+function selectLetterGrade(ctx, btn) {
+  const picker = document.getElementById(`${ctx}-lg-picker`);
+  picker.querySelectorAll('.lg-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  const letter = btn.dataset.letter;
+  const pct = parseInt(btn.dataset.pct);
+  const gp = getGradePoint(pct);
+  document.getElementById(`${ctx}-grade-value`).value = pct;
+  const preview = document.getElementById(`${ctx}-grade-preview`);
+  preview.innerHTML = `
+    <div class="gp-item"><div class="gp-val">${letter}</div><div class="gp-lbl">Letter</div></div>
+    <div style="color:var(--border)">|</div>
+    <div class="gp-item"><div class="gp-val">${pct}%</div><div class="gp-lbl">Mid-range %</div></div>
+    <div style="color:var(--border)">|</div>
+    <div class="gp-item"><div class="gp-val">${gp.toFixed(2)}</div><div class="gp-lbl">Grade Pts</div></div>
+  `;
+}
+function updatePctPreview(ctx) {
+  const pct = parseInt(document.getElementById(`${ctx}-grade`).value);
+  const preview = document.getElementById(`${ctx}-pct-preview`);
+  if (isNaN(pct) || pct < 0 || pct > 100) {
+    preview.textContent = 'Enter a valid percentage (0–100)';
+    document.getElementById(`${ctx}-grade-value`).value = '';
+    return;
+  }
+  const letter = getLetterGrade(pct);
+  const gp = getGradePoint(pct);
+  document.getElementById(`${ctx}-grade-value`).value = pct;
+  preview.innerHTML = `
+    <div class="gp-item"><div class="gp-val">${pct}%</div><div class="gp-lbl">Percentage</div></div>
+    <div style="color:var(--border)">|</div>
+    <div class="gp-item"><div class="gp-val">${letter}</div><div class="gp-lbl">Letter</div></div>
+    <div style="color:var(--border)">|</div>
+    <div class="gp-item"><div class="gp-val">${gp.toFixed(2)}</div><div class="gp-lbl">Grade Pts</div></div>
+  `;
+}
+function addModule() {
+  clearAlert('add-alert');
+  const name = document.getElementById('add-name').value.trim();
+  const credits = parseInt(document.getElementById('add-credits').value);
+  const gradeVal = document.getElementById('add-grade-value').value;
+  const grade = parseInt(gradeVal);
+  const deferred = document.getElementById('add-deferred').value;
+  if (!name) return showAlert('add-alert', 'error', 'Module name is required.');
+  if (isNaN(credits) || credits < 1 || credits > 4) return showAlert('add-alert', 'error', 'Credits must be between 1 and 4.');
+  if (deferred === 'n' && (gradeVal === '' || isNaN(grade) || grade < 0 || grade > 100)) return showAlert('add-alert', 'error', 'Please select or enter a valid grade.');
+  const finalGrade = deferred === 'y' ? 0 : grade;
+  modulesList.push({
+    name, gradePercentage: finalGrade, credits,
+    gradePoint: getGradePoint(finalGrade),
+    letterGrade: deferred === 'y' ? 'U' : getLetterGrade(finalGrade),
+    result: deferred === 'y' ? 'deferred' : getResult(finalGrade, false)
+  });
+  saveAll();
+  closeModal('modal-add');
+  renderModules();
+}
+function openEditModal(index) {
+  const m = modulesList[index];
+  document.getElementById('edit-index').value = index;
+  document.getElementById('edit-name').value = m.name;
+  document.getElementById('edit-credits').value = m.credits;
+  document.getElementById('edit-deferred').value = m.result === 'deferred' ? 'y' : 'n';
+  clearAlert('edit-alert');
+
+  // Default to letter mode, pre-select the matching letter grade
+  setEditMode('letter');
+  const currentLetter = m.letterGrade;
+  const picker = document.getElementById('edit-lg-picker');
+  picker.querySelectorAll('.lg-btn').forEach(b => b.classList.remove('selected'));
+  const matchBtn = picker.querySelector(`[data-letter="${currentLetter}"]`);
+  if (matchBtn) {
+    matchBtn.classList.add('selected');
+    const pct = parseInt(matchBtn.dataset.pct);
+    const gp = getGradePoint(pct);
+    document.getElementById('edit-grade-value').value = m.gradePercentage;
+    document.getElementById('edit-grade-preview').innerHTML = `
+      <div class="gp-item"><div class="gp-val">${currentLetter}</div><div class="gp-lbl">Letter</div></div>
+      <div style="color:var(--border)">|</div>
+      <div class="gp-item"><div class="gp-val">${m.gradePercentage}%</div><div class="gp-lbl">Stored %</div></div>
+      <div style="color:var(--border)">|</div>
+      <div class="gp-item"><div class="gp-val">${m.gradePoint.toFixed(2)}</div><div class="gp-lbl">Grade Pts</div></div>
+    `;
+  } else {
+    document.getElementById('edit-grade-value').value = m.gradePercentage;
+    document.getElementById('edit-grade-preview').textContent = `Current: ${currentLetter} (${m.gradePercentage}%)`;
+  }
+  openModal('modal-edit');
+}
+function saveEditModule() {
+  clearAlert('edit-alert');
+  const i = parseInt(document.getElementById('edit-index').value);
+  const name = document.getElementById('edit-name').value.trim();
+  const credits = parseInt(document.getElementById('edit-credits').value);
+  const gradeVal = document.getElementById('edit-grade-value').value;
+  const grade = parseInt(gradeVal);
+  const deferred = document.getElementById('edit-deferred').value;
+  if (!name) return showAlert('edit-alert', 'error', 'Module name is required.');
+  if (isNaN(credits) || credits < 1 || credits > 4) return showAlert('edit-alert', 'error', 'Credits must be 1–4.');
+  if (deferred === 'n' && (gradeVal === '' || isNaN(grade) || grade < 0 || grade > 100)) return showAlert('edit-alert', 'error', 'Please select or enter a valid grade.');
+  const finalGrade = deferred === 'y' ? 0 : grade;
+  const result = deferred === 'y' ? 'deferred' : getResult(finalGrade, false);
+  modulesList[i] = {
+    name, gradePercentage: finalGrade, credits,
+    gradePoint: getGradePoint(finalGrade),
+    letterGrade: deferred === 'y' ? 'U' : getLetterGrade(finalGrade),
+    result
+  };
+  saveAll();
+  closeModal('modal-edit');
+  renderModules();
+}
+function deleteModule(index) {
+  const m = modulesList[index];
+  if (!confirm(`Delete "${m.name}"? This cannot be undone.`)) return;
+  modulesList.splice(index, 1);
+  saveAll();
+  renderModules();
+}
+
+// ── REPORT ─────────────────────────────────────────
+function renderReport() {
+  document.getElementById('report-name').textContent = studentInfo.studentName || 'Student';
+  const gpa = calcWeightedGPA(modulesList);
+  document.getElementById('report-gpa').textContent = gpa.toFixed(2);
+
+  const credits = calcCreditsObtained(modulesList);
+  const needed = studentInfo.requiredCredits || 120;
+  const pct = Math.min(100, Math.floor((credits * 100) / needed));
+
+  document.getElementById('report-student-info').innerHTML = `
+    <span style="color:var(--text-dim);">ID:</span> <span style="color:var(--text)">${escHtml(studentInfo.studentId || '—')}</span> &nbsp;|&nbsp;
+    <span style="color:var(--text-dim);">Programme:</span> <span style="color:var(--text)">${escHtml(studentInfo.programme || '—')}</span> &nbsp;|&nbsp;
+    <span style="color:var(--text-dim);">Semester:</span> <span style="color:var(--text)">${escHtml(studentInfo.currentSemester || '—')}</span><br>
+    <span style="color:var(--text-dim);">Credits Obtained:</span> <span style="color:var(--accent2)">${credits}</span> / <span style="color:var(--text-dim)">${needed} required</span> &nbsp;|&nbsp;
+    <span style="color:var(--text-dim);">Progress:</span> <span style="color:var(--accent)">${pct}%</span> &nbsp;|&nbsp;
+    <span style="color:var(--text-dim);">Target GPA:</span> <span style="color:var(--accent3)">${(studentInfo.targetGpa || 0).toFixed(2)}</span>
+  `;
+
+  const tbody = document.getElementById('report-tbody');
+  tbody.innerHTML = '';
+  modulesList.forEach(m => {
+    const lc = m.letterGrade.charAt(0);
+    const resultBadge =
+      m.result === 'pass' ? `<span class="grade-badge badge-pass">Pass</span>` :
+      m.result === 'fail' ? `<span class="grade-badge badge-fail">Fail</span>` :
+      `<span class="grade-badge badge-deferred">Deferred</span>`;
+    const row = document.createElement('tr');
+    row.innerHTML = `
+      <td>${escHtml(m.name)}</td>
+      <td><span class="letter-grade letter-${lc}">${m.letterGrade}</span></td>
+      <td>${m.gradePercentage}%</td>
+      <td>${m.gradePoint.toFixed(2)}</td>
+      <td>${m.credits}</td>
+      <td>${resultBadge}</td>`;
+    tbody.appendChild(row);
+  });
+}
+
+// ── EXPORT CSV (Modules) ───────────────────────────
+function exportModulesCSV() {
+  const headers = ['module_name', 'module_grade_percentage', 'module_credits', 'module_grade_point', 'module_letter_grade', 'module_result'];
+  const rows = modulesList.map(m => [
+    csvEscape(m.name),
+    m.gradePercentage,
+    m.credits,
+    m.gradePoint,
+    m.letterGrade,
+    m.result
+  ]);
+  const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+  downloadFile(csv, `UniGPA_Modules_${safeFileName()}.csv`, 'text/csv');
+}
+
+// ── EXPORT CSV (Report) ────────────────────────────
+function exportReportCSV() {
+  const gpa = calcWeightedGPA(modulesList);
+  const credits = calcCreditsObtained(modulesList);
+  const needed = studentInfo.requiredCredits || 120;
+
+  const studentHeaders = ['student_id', 'student_name', 'student_programme', 'student_current_semester', 'student_required_num_of_credits', 'student_target_gpa', 'weighted_gpa', 'credits_obtained', 'credits_needed'];
+  const studentRow = [
+    csvEscape(studentInfo.studentId || ''),
+    csvEscape(studentInfo.studentName || ''),
+    csvEscape(studentInfo.programme || ''),
+    csvEscape(studentInfo.currentSemester || ''),
+    studentInfo.requiredCredits || 120,
+    studentInfo.targetGpa || 3.5,
+    gpa.toFixed(2),
+    credits,
+    needed
+  ];
+
+  const modHeaders = ['module_name', 'module_grade_percentage', 'module_credits', 'module_grade_point', 'module_letter_grade', 'module_result'];
+  const modRows = modulesList.map(m => [csvEscape(m.name), m.gradePercentage, m.credits, m.gradePoint, m.letterGrade, m.result]);
+
+  const csv = [
+    '# STUDENT INFORMATION',
+    studentHeaders.join(','),
+    studentRow.join(','),
+    '',
+    '# MODULES',
+    modHeaders.join(','),
+    ...modRows.map(r => r.join(','))
+  ].join('\n');
+
+  downloadFile(csv, `UniGPA_Report_${safeFileName()}.csv`, 'text/csv');
+}
+
+// ── EXPORT PDF (Report) ────────────────────────────
+function exportReportPDF() {
+  const gpa = calcWeightedGPA(modulesList);
+  const credits = calcCreditsObtained(modulesList);
+  const needed = studentInfo.requiredCredits || 120;
+  const pct = Math.min(100, Math.floor((credits * 100) / needed));
+  const now = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+
+  const resultColor = { pass: '#2a7d4f', fail: '#8b2020', deferred: '#7a6010' };
+  const resultBg = { pass: '#e6f4ed', fail: '#fde8e8', deferred: '#fef9e5' };
+
+  const moduleRows = modulesList.map(m => `
+    <tr>
+      <td style="padding:10px 14px;border-bottom:1px solid #e8e8f0;">${escHtml(m.name)}</td>
+      <td style="padding:10px 14px;border-bottom:1px solid #e8e8f0;text-align:center;font-weight:700;">${m.letterGrade}</td>
+      <td style="padding:10px 14px;border-bottom:1px solid #e8e8f0;text-align:center;">${m.gradePercentage}%</td>
+      <td style="padding:10px 14px;border-bottom:1px solid #e8e8f0;text-align:center;">${m.gradePoint.toFixed(2)}</td>
+      <td style="padding:10px 14px;border-bottom:1px solid #e8e8f0;text-align:center;">${m.credits}</td>
+      <td style="padding:10px 14px;border-bottom:1px solid #e8e8f0;text-align:center;">
+        <span style="background:${resultBg[m.result]||'#f0f0f0'};color:${resultColor[m.result]||'#333'};padding:3px 10px;border-radius:4px;font-size:0.78rem;font-weight:700;text-transform:uppercase;">${m.result}</span>
+      </td>
+    </tr>`).join('');
+
+  const progressBar = `
+    <div style="background:#e8e8f0;border-radius:6px;height:12px;margin:8px 0;overflow:hidden;">
+      <div style="background:linear-gradient(90deg,#7c6af7,#4ecdc4);width:${pct}%;height:100%;border-radius:6px;"></div>
+    </div>
+    <div style="font-size:0.8rem;color:#7a7a99;">${credits} of ${needed} credits · ${pct}% complete</div>
+  `;
+
+  const html = `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>UniGPA Report - ${escHtml(studentInfo.studentName || 'Student')}</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@400;500;600&display=swap');
+  body { font-family: 'DM Sans', sans-serif; color: #1a1a2e; background: #fff; margin: 0; padding: 0; }
+  * { box-sizing: border-box; }
+  .page { max-width: 800px; margin: 0 auto; padding: 48px 40px; }
+  .header { border-bottom: 3px solid #7c6af7; padding-bottom: 24px; margin-bottom: 32px; display: flex; justify-content: space-between; align-items: flex-end; }
+  .logo { font-family: 'Space Mono', monospace; font-size: 2rem; font-weight: 700; color: #7c6af7; letter-spacing: -1px; }
+  .report-label { font-family: 'Space Mono', monospace; font-size: 0.7rem; letter-spacing: 3px; text-transform: uppercase; color: #7a7a99; }
+  .date { font-size: 0.8rem; color: #7a7a99; margin-top: 4px; }
+  .student-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 32px; background: #f8f8ff; border-radius: 10px; padding: 24px; border: 1px solid #e0deff; }
+  .student-field .field-label { font-family: 'Space Mono', monospace; font-size: 0.62rem; letter-spacing: 2px; text-transform: uppercase; color: #7a7a99; margin-bottom: 4px; }
+  .student-field .field-val { font-size: 0.95rem; font-weight: 600; color: #1a1a2e; }
+  .section-title { font-family: 'Space Mono', monospace; font-size: 0.7rem; letter-spacing: 3px; text-transform: uppercase; color: #7c6af7; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 1px solid #e0deff; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 32px; }
+  th { font-family: 'Space Mono', monospace; font-size: 0.65rem; letter-spacing: 2px; text-transform: uppercase; color: #7a7a99; text-align: left; padding: 10px 14px; background: #f8f8ff; }
+  .gpa-box { background: linear-gradient(135deg, #7c6af7 0%, #4ecdc4 100%); color: #fff; border-radius: 10px; padding: 24px 32px; display: flex; justify-content: space-between; align-items: center; }
+  .gpa-box .label { font-family: 'Space Mono', monospace; font-size: 0.75rem; letter-spacing: 2px; text-transform: uppercase; opacity: 0.85; }
+  .gpa-box .value { font-family: 'Space Mono', monospace; font-size: 2.8rem; font-weight: 700; line-height: 1; }
+  .footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid #e8e8f0; font-size: 0.72rem; color: #b0b0c8; font-family: 'Space Mono', monospace; letter-spacing: 1px; text-align: center; }
+  @media print {
+    body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    .page { padding: 24px; }
+    @page { margin: 1cm; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="header">
+    <div>
+      <div class="logo">UniGPA</div>
+      <div class="report-label">Academic Performance Report</div>
+    </div>
+    <div style="text-align:right;">
+      <div class="report-label">Generated</div>
+      <div class="date">${now}</div>
+    </div>
+  </div>
+
+  <div class="student-grid">
+    <div class="student-field"><div class="field-label">Student ID</div><div class="field-val">${escHtml(studentInfo.studentId || '—')}</div></div>
+    <div class="student-field"><div class="field-label">Student Name</div><div class="field-val">${escHtml(studentInfo.studentName || '—')}</div></div>
+    <div class="student-field"><div class="field-label">Programme</div><div class="field-val">${escHtml(studentInfo.programme || '—')}</div></div>
+    <div class="student-field"><div class="field-label">Current Semester</div><div class="field-val">${escHtml(studentInfo.currentSemester || '—')}</div></div>
+    <div class="student-field">
+      <div class="field-label">Graduation Progress</div>
+      <div class="field-val">${progressBar}</div>
+    </div>
+    <div class="student-field"><div class="field-label">Target GPA</div><div class="field-val" style="color:#7c6af7;">${(studentInfo.targetGpa || 0).toFixed(2)}</div></div>
+  </div>
+
+  <div class="section-title">Module Performance</div>
+  <table>
+    <thead>
+      <tr>
+        <th>Module Name</th>
+        <th style="text-align:center;">Letter</th>
+        <th style="text-align:center;">Grade %</th>
+        <th style="text-align:center;">Grade Pts</th>
+        <th style="text-align:center;">Credits</th>
+        <th style="text-align:center;">Result</th>
+      </tr>
+    </thead>
+    <tbody>${moduleRows}</tbody>
+  </table>
+
+  <div class="gpa-box">
+    <div>
+      <div class="label">Weighted GPA</div>
+      <div style="font-size:0.8rem;opacity:0.7;margin-top:4px;">Deferred modules excluded</div>
+    </div>
+    <div class="value">${gpa.toFixed(2)}</div>
+  </div>
+
+  <div class="footer">UniGPA — Student Grade Tracker · Generated ${now}</div>
+</div>
+</body>
+</html>`;
+
+  const blob = new Blob([html], { type: 'text/html' });
+  const url = URL.createObjectURL(blob);
+  const win = window.open(url, '_blank');
+  if (win) {
+    win.onload = () => {
+      setTimeout(() => { win.print(); }, 400);
+    };
+  } else {
+    // Fallback: download as HTML if popup blocked
+    downloadFile(html, `UniGPA_Report_${safeFileName()}.html`, 'text/html');
+  }
+}
+
+// ── IMPORT CSV ─────────────────────────────────────
+function openImportModal() {
+  clearAlert('import-alert');
+  clearAlert('import-preview-alert');
+  document.getElementById('import-preview').style.display = 'none';
+  document.getElementById('import-confirm-btn').style.display = 'none';
+  document.getElementById('csv-file-input').value = '';
+  pendingImportModules = null;
+  openModal('modal-import');
+}
+
+function handleCSVFile(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => parseImportCSV(e.target.result);
+  reader.readAsText(file);
+}
+
+function parseImportCSV(text) {
+  clearAlert('import-alert');
+  clearAlert('import-preview-alert');
+
+  const lines = text.split(/\r?\n/).filter(l => l.trim() && !l.startsWith('#'));
+  if (lines.length < 2) {
+    showAlert('import-alert', 'error', 'CSV appears empty or has no data rows.');
+    return;
+  }
+
+  const headers = lines[0].split(',').map(h => h.trim().toLowerCase().replace(/^"|"$/g, ''));
+  const parsed = [];
+  const errors = [];
+
+  // Detect column mapping — support both full and simplified formats
+  const nameCol = headers.indexOf('module_name') !== -1 ? headers.indexOf('module_name') : headers.indexOf('name');
+  const gradeCol = headers.indexOf('module_grade_percentage') !== -1 ? headers.indexOf('module_grade_percentage') : headers.indexOf('grade_percentage');
+  const creditsCol = headers.indexOf('module_credits') !== -1 ? headers.indexOf('module_credits') : headers.indexOf('credits');
+  const resultCol = headers.indexOf('module_result');
+
+  if (nameCol === -1 || gradeCol === -1 || creditsCol === -1) {
+    showAlert('import-alert', 'error', 'Missing required columns: name/module_name, grade_percentage/module_grade_percentage, credits/module_credits');
+    return;
+  }
+
+  for (let i = 1; i < lines.length; i++) {
+    const cols = splitCSVLine(lines[i]);
+    const name = (cols[nameCol] || '').replace(/^"|"$/g, '').trim();
+    const grade = parseInt(cols[gradeCol]);
+    const credits = parseInt(cols[creditsCol]);
+    const resultRaw = resultCol !== -1 ? (cols[resultCol] || '').replace(/^"|"$/g, '').trim().toLowerCase() : null;
+
+    if (!name) { errors.push(`Row ${i + 1}: missing module name`); continue; }
+    if (isNaN(grade) || grade < 0 || grade > 100) { errors.push(`Row ${i + 1} (${name}): invalid grade ${cols[gradeCol]}`); continue; }
+    if (isNaN(credits) || credits < 1 || credits > 4) { errors.push(`Row ${i + 1} (${name}): invalid credits ${cols[creditsCol]}`); continue; }
+
+    let result;
+    if (resultRaw === 'deferred') result = 'deferred';
+    else if (resultRaw === 'pass' || resultRaw === 'fail') result = resultRaw;
+    else result = getResult(grade, false);
+
+    parsed.push({
+      name, gradePercentage: grade, credits,
+      gradePoint: getGradePoint(grade),
+      letterGrade: getLetterGrade(grade),
+      result
+    });
+  }
+
+  const previewEl = document.getElementById('import-preview');
+  const confirmBtn = document.getElementById('import-confirm-btn');
+
+  if (errors.length > 0) {
+    showAlert('import-preview-alert', 'error', 'Errors: ' + errors.join(' | '));
+  }
+
+  if (parsed.length === 0) {
+    showAlert('import-alert', 'error', 'No valid modules found in CSV.');
+    confirmBtn.style.display = 'none';
+    return;
+  }
+
+  pendingImportModules = parsed;
+  previewEl.innerHTML = `<strong style="color:var(--accent2);">Preview: ${parsed.length} module(s) found</strong><br><br>` +
+    parsed.map(m => `• ${escHtml(m.name)} — ${m.gradePercentage}% | ${m.credits} cr | ${m.letterGrade} | ${m.result}`).join('<br>');
+  previewEl.style.display = 'block';
+  confirmBtn.style.display = 'inline-flex';
+}
+
+function confirmImport() {
+  if (!pendingImportModules) return;
+  const replace = confirm(`Import ${pendingImportModules.length} module(s)?\n\nClick OK to REPLACE all current modules.\nClick Cancel to ADD to existing modules.`);
+  if (replace) {
+    modulesList = pendingImportModules;
+  } else {
+    modulesList = [...modulesList, ...pendingImportModules];
+  }
+  saveAll();
+  closeModal('modal-import');
+  renderModules();
+  pendingImportModules = null;
+}
+
+// ── CSV HELPERS ────────────────────────────────────
+function splitCSVLine(line) {
+  const result = [];
+  let current = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    if (line[i] === '"') { inQuotes = !inQuotes; }
+    else if (line[i] === ',' && !inQuotes) { result.push(current); current = ''; }
+    else { current += line[i]; }
+  }
+  result.push(current);
+  return result;
+}
+function csvEscape(val) {
+  const str = String(val);
+  if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+    return '"' + str.replace(/"/g, '""') + '"';
+  }
+  return str;
+}
+
+// ── SAVE / EXIT ────────────────────────────────────
+function saveAll() {
+  saveToStorage(KEYS.student, studentInfo);
+  saveToStorage(KEYS.modules, modulesList);
+}
+function exitApp() {
+  saveAll();
+  loginAttempts = 3;
+  updateDots();
+  document.getElementById('login-pwd').disabled = false;
+  goTo('screen-login');
+  showAlert('login-alert', 'info', 'Data saved. You have been logged out.');
+}
+
+// ── UI HELPERS ─────────────────────────────────────
+function v(id) { return document.getElementById(id).value; }
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function showAlert(id, type, msg) {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.className = `alert alert-${type} show`;
+}
+function clearAlert(id) {
+  const el = document.getElementById(id);
+  el.className = 'alert';
+  el.textContent = '';
+}
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function safeFileName() {
+  const name = (studentInfo.studentName || 'export').replace(/[^a-z0-9]/gi, '_');
+  const d = new Date();
+  return `${name}_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+}
+function downloadFile(content, filename, mimeType) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// Close modals on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) overlay.classList.remove('open');
+  });
+});
+
+// Drag-and-drop for CSV import
+const dropZone = document.getElementById('drop-zone');
+if (dropZone) {
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file && file.name.endsWith('.csv')) {
+      const reader = new FileReader();
+      reader.onload = (ev) => parseImportCSV(ev.target.result);
+      reader.readAsText(file);
+    } else {
+      showAlert('import-alert', 'error', 'Please drop a .csv file.');
+    }
+  });
+}
+
+init();
+</script>
+</body>
+</html>
